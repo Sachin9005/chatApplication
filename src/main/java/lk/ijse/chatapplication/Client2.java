@@ -4,7 +4,6 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.scene.control.Button;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
@@ -76,7 +75,7 @@ public class Client2 implements Initializable {
         if (message.isEmpty()) return;
 
         try {
-            dos.writeUTF("Client 2: " + message);
+            dos.writeUTF(message);
             dos.flush();
 
             // Show own message

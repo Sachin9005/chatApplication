@@ -24,6 +24,7 @@ public class Server implements Initializable {
 
     private ServerSocket serverSocket;
     private static List<ClientHandler> clients = new ArrayList<>();
+    private int clientNumber = 0;
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -39,8 +40,9 @@ public class Server implements Initializable {
                 while (true) {
                     Socket socket = serverSocket.accept();
                     Platform.runLater(() -> showLayout.appendText("New client connected: " + socket.getInetAddress() + "\n"));
+                    clientNumber += 1;
 
-                    ClientHandler clientHandler = new ClientHandler(socket);
+                    ClientHandler clientHandler = new ClientHandler(socket,clientNumber);
                     clients.add(clientHandler);
                     new Thread(clientHandler).start();
                 }
@@ -76,12 +78,14 @@ public class Server implements Initializable {
         private Socket socket;
         private DataInputStream dis;
         private DataOutputStream dos;
+        private int clientName;
 
-        public ClientHandler(Socket socket) {
+        public ClientHandler(Socket socket ,int clientNumber) {
             try {
                 this.socket = socket;
                 this.dis = new DataInputStream(socket.getInputStream());
                 this.dos = new DataOutputStream(socket.getOutputStream());
+                this.clientName = clientNumber;
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -92,7 +96,7 @@ public class Server implements Initializable {
             try {
                 while (true) {
                     String message = dis.readUTF();
-                    Platform.runLater(() -> showLayout.appendText(message + "\n"));
+                    Platform.runLater(() -> showLayout.appendText("Client" + clientName+": "+message + "\n"));
                     broadcast(message);
                 }
             } catch (IOException e) {
