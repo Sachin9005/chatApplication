@@ -19,12 +19,14 @@ import java.util.ResourceBundle;
 
 public class Server implements Initializable {
 
-    @FXML private TextArea showLayout;
-    @FXML private TextField textBox;
+    @FXML
+    private TextArea showLayout;
+    @FXML
+    private TextField textBox;
 
     private ServerSocket serverSocket;
-    private static List<ClientHandler> clients = new ArrayList<>();
-    private int clientNumber = 0;
+    private static List<Socket> clients = new ArrayList<>();
+
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -40,11 +42,8 @@ public class Server implements Initializable {
                 while (true) {
                     Socket socket = serverSocket.accept();
                     Platform.runLater(() -> showLayout.appendText("New client connected: " + socket.getInetAddress() + "\n"));
-                    clientNumber += 1;
-
-                    ClientHandler clientHandler = new ClientHandler(socket,clientNumber);
-                    clients.add(clientHandler);
-                    new Thread(clientHandler).start();
+                    clients.add(socket);
+                    new Thread(() -> clientHandler(socket)).start();
                 }
 
             } catch (IOException e) {
@@ -54,64 +53,29 @@ public class Server implements Initializable {
         }).start();
     }
 
+    private void clientHandler(Socket socket) {
+        try {
+            DataInputStream dis = new DataInputStream(socket.getInputStream());
+
+            String message;
+
+            while (true) {
+                message = dis.readUTF();
+                String finalMessage = message;
+                Platform.runLater(() -> showLayout.appendText("Client: " + finalMessage + "\n"));
+
+                broadcast(message);
+            }
+
+        } catch (IOException e) {
+            Platform.runLater(() -> showLayout.appendText("Client disconnected\n"));
+        }
+    }
+
     public static void broadcast(String message) {
-        for (ClientHandler client : clients) {
-            client.sendMessage(message);
-        }
-    }
-
-    @FXML
-    public void send(ActionEvent event) {
-        String message = textBox.getText().trim();
-        if (message.isEmpty()) return;
-
-        broadcast("Server: " + message);
-
-        Platform.runLater(() -> {
-            showLayout.appendText("You: " + message + "\n");
-        });
-
-        textBox.clear();
-    }
-
-    private class ClientHandler implements Runnable {
-        private Socket socket;
-        private DataInputStream dis;
-        private DataOutputStream dos;
-        private int clientName;
-
-        public ClientHandler(Socket socket ,int clientNumber) {
+        for (Socket client : clients) {
             try {
-                this.socket = socket;
-                this.dis = new DataInputStream(socket.getInputStream());
-                this.dos = new DataOutputStream(socket.getOutputStream());
-                this.clientName = clientNumber;
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-
-        @Override
-        public void run() {
-            try {
-                while (true) {
-                    String message = dis.readUTF();
-                    Platform.runLater(() -> showLayout.appendText("Client" + clientName+": "+message + "\n"));
-                    broadcast(message);
-                }
-            } catch (IOException e) {
-                Platform.runLater(() -> showLayout.appendText("A client disconnected.\n"));
-                clients.remove(this);
-                try {
-                    socket.close();
-                } catch (IOException ex) {
-                    ex.printStackTrace();
-                }
-            }
-        }
-
-        public void sendMessage(String message) {
-            try {
+                DataOutputStream dos = new DataOutputStream(client.getOutputStream());
                 dos.writeUTF(message);
                 dos.flush();
             } catch (IOException e) {
@@ -119,4 +83,13 @@ public class Server implements Initializable {
             }
         }
     }
+
+    @FXML
+    public void send(ActionEvent event) {
+        String message = textBox.getText().trim();
+        if (message.isEmpty()) return;
+        broadcast("Server: " + message);
+        textBox.clear();
+    }
+
 }

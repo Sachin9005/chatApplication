@@ -78,11 +78,6 @@ public class Client implements Initializable {
             dos.writeUTF(message);
             dos.flush();
 
-            // Show own message
-            Platform.runLater(() -> {
-                showLayout.appendText("You: " + message + "\n");
-            });
-
             textBox.clear();
         } catch (IOException e) {
             showLayout.appendText("Failed to send message.\n");
